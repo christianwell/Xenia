@@ -58,18 +58,19 @@ async function start() {
   await app.start(port);
   app.logger.info(`Bolt is running on port ${port}`);
 
-  try {
-    app.logger.info("Syncing welcome channel history...");
-    const history = await syncWelcomeHistory(app.client);
-    app.logger.info(
-      `Welcome history synced: ${history.scanned} messages scanned, ${history.updated} threads updated`,
-    );
-  } catch (error) {
-    app.logger.error(
-      "Welcome history sync failed; live tracking is still active",
-      error,
-    );
-  }
+  app.logger.info("Syncing welcome channel history in the background...");
+  void syncWelcomeHistory(app.client)
+    .then((history) => {
+      app.logger.info(
+        `Welcome history synced: ${history.scanned} messages scanned, ${history.updated} threads updated`,
+      );
+    })
+    .catch((error) => {
+      app.logger.error(
+        "Welcome history sync failed; live tracking is still active",
+        error,
+      );
+    });
 
   try {
     await checkAllWelcomeGoals(app.client);

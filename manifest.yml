@@ -10,6 +10,12 @@ features:
     - command: /xenia-welcome
       url: https://xenia.hackclub.com/slack/events
       description: Show who has helped the most newcomers in `#welcome`
+    - command: /xenia-welcome-chart
+      url: https://xenia.hackclub.com/slack/events
+      description: Refresh the 30-day and all-time welcome helper charts
+    - command: /welcome-setgoal
+      url: https://xenia.hackclub.com/slack/events
+      description: Set your personal newcomer welcome goal
     - command: /xenia-huddle
       url: https://xenia.hackclub.com/slack/events
       description: Show who has attended the most `#welcome` huddles
@@ -22,6 +28,7 @@ oauth_config:
       - commands
       - groups:history
       - groups:read
+      - im:write
       - users:read
 settings:
   event_subscriptions:

@@ -3,7 +3,9 @@
   "scripts": {
     "start": "bunx prisma migrate deploy && bunx prisma generate && bun run index.ts",
     "dev": "NODE_ENV=development bun --watch index.ts",
-    "fmt": "prettier --write ."
+    "typecheck": "prisma generate && tsc --noEmit",
+    "test": "bun test",
+    "fmt": "prisma format && prettier --write --ignore-unknown ."
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.3.0",

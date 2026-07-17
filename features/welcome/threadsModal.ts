@@ -1,3 +1,5 @@
+import type { WelcomeLeaderboardPeriod } from "./leaderboardPeriod.js";
+
 type ThreadRow = {
   threadTs: string;
   newcomerId: string;
@@ -6,10 +8,17 @@ type ThreadRow = {
   permalink: string;
 };
 
-function buildThreadsView(helperDisplayName: string, threads: ThreadRow[]) {
+function buildThreadsView(
+  helperDisplayName: string,
+  threads: ThreadRow[],
+  period: WelcomeLeaderboardPeriod,
+) {
   const header = {
     type: "section" as const,
-    text: { type: "mrkdwn" as const, text: `*${helperDisplayName}'s threads*` },
+    text: {
+      type: "mrkdwn" as const,
+      text: `*${helperDisplayName}'s threads — ${period === "30d" ? "Past 30 days" : "All time"}*`,
+    },
   };
 
   return {

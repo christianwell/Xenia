@@ -4,6 +4,10 @@ import type {
   SlackActionMiddlewareArgs,
 } from "@slack/bolt";
 import { env, getPrisma } from "../../utils/index.js";
+import {
+  getWelcomePeriodStart,
+  type WelcomeLeaderboardPeriod,
+} from "./leaderboardPeriod.js";
 import { buildThreadsView } from "./threadsModal.js";
 
 async function viewHelperThreads({
@@ -14,16 +18,27 @@ async function viewHelperThreads({
   await ack();
 
   const action = body.actions[0] as { value?: string };
-  const helperId = action.value;
-  if (!helperId) return;
+  if (!action.value) return;
+  let selection: { helperId: string; period: WelcomeLeaderboardPeriod };
+  try {
+    selection = JSON.parse(action.value);
+  } catch {
+    selection = { helperId: action.value, period: "all" };
+  }
+  const { helperId, period } = selection;
+  const periodStart = getWelcomePeriodStart(period);
 
   const prisma = getPrisma();
 
   const [helper, interactions] = await Promise.all([
     prisma.user.findUnique({ where: { id: helperId } }),
     prisma.welcomeInteraction.findMany({
-      where: { helperId },
+      where: {
+        helperId,
+        firstReplyAt: periodStart ? { gte: periodStart } : undefined,
+      },
       orderBy: { firstReplyAt: "desc" },
+      take: 49,
     }),
   ]);
 
@@ -52,7 +67,11 @@ async function viewHelperThreads({
 
   await client.views.push({
     trigger_id: body.trigger_id,
-    view: buildThreadsView(helper?.displayName ?? helperId, threads),
+    view: buildThreadsView(
+      helper?.displayName ?? `<@${helperId}>`,
+      threads,
+      period,
+    ),
   });
 }
 

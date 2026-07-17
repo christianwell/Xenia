@@ -1,9 +1,16 @@
 import type { SlackEventMiddlewareArgs, AllMiddlewareArgs } from "@slack/bolt";
 import { env, getPrisma, upsertUser } from "../../utils/index.js";
+import { checkWelcomeGoal } from "./goalCommand.js";
+import { syncWelcomeThread } from "./historySync.js";
+import {
+  rebuildWelcomeInteractions,
+  withWelcomeThreadLock,
+} from "./welcomeInteractions.js";
 
 async function replyListener({
   payload,
   client,
+  logger,
 }: SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs) {
   if (!payload || payload.type !== "message" || !("user" in payload)) return;
   if (payload.channel !== env.WELCOME_CHANNEL) return;
@@ -15,40 +22,40 @@ async function replyListener({
 
   const prisma = getPrisma();
 
-  const thread = await prisma.welcomeThread.findUnique({
+  let thread = await prisma.welcomeThread.findUnique({
     where: { threadTs: thread_ts },
   });
-  if (!thread) return;
+  if (!thread?.replyIdentitiesSyncedAt) {
+    await syncWelcomeThread(client, thread_ts);
+    thread = await prisma.welcomeThread.findUnique({
+      where: { threadTs: thread_ts },
+    });
+  }
+  if (!thread?.replyIdentitiesSyncedAt) return;
   if (thread.newcomerId === user) return;
 
   await upsertUser(client, prisma, user);
 
-  const existing = await prisma.welcomeInteraction.findUnique({
-    where: { threadTs_helperId: { threadTs: thread_ts, helperId: user } },
-  });
-
-  if (existing) {
-    await prisma.welcomeInteraction.update({
-      where: { threadTs_helperId: { threadTs: thread_ts, helperId: user } },
-      data: { replyCount: { increment: 1 } },
+  await withWelcomeThreadLock(thread_ts, async (tx) => {
+    const inserted = await tx.welcomeReply.createMany({
+      data: {
+        ts,
+        threadTs: thread_ts,
+        helperId: user,
+        createdAt: new Date(Number(ts) * 1000),
+      },
+      skipDuplicates: true,
     });
-    return;
-  }
+    if (inserted.count === 0) return;
 
-  const isFirstReply =
-    (await prisma.welcomeInteraction.count({
-      where: { threadTs: thread_ts },
-    })) === 0;
-
-  await prisma.welcomeInteraction.create({
-    data: {
-      threadTs: thread_ts,
-      helperId: user,
-      firstReplyAt: new Date(Number(ts) * 1000),
-      replyCount: 1,
-      isFirstReply,
-    },
+    await rebuildWelcomeInteractions(tx, thread_ts);
   });
+
+  try {
+    await checkWelcomeGoal(client, user);
+  } catch (error) {
+    logger.error(`Failed to check welcome goal for ${user}`, error);
+  }
 }
 
 export default replyListener;

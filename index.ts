@@ -1,7 +1,12 @@
 import { App, SlackEventMiddlewareArgs, AllMiddlewareArgs } from "@slack/bolt";
 import { receiver, startExpressServer } from "./endpoints/index.js";
 import { features } from "./features/index.js";
+import { refreshWelcomeCharts } from "./features/welcome/chartCommand.js";
+import { checkAllWelcomeGoals } from "./features/welcome/goalCommand.js";
+import { syncWelcomeHistory } from "./features/welcome/historySync.js";
 import { env } from "./utils/index.js";
+
+const CHART_REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 const isDevMode = env.NODE_ENV === "development";
 const devChannel = env.DEV_CHANNEL;
@@ -45,10 +50,49 @@ app.event("message", async (args) => {
 
 const port = env.PORT || 3000;
 
-if (isDevMode) {
-  startExpressServer();
+async function start() {
+  if (isDevMode) {
+    startExpressServer();
+  }
+
+  await app.start(port);
+  app.logger.info(`Bolt is running on port ${port}`);
+
+  try {
+    app.logger.info("Syncing welcome channel history...");
+    const history = await syncWelcomeHistory(app.client);
+    app.logger.info(
+      `Welcome history synced: ${history.scanned} messages scanned, ${history.updated} threads updated`,
+    );
+  } catch (error) {
+    app.logger.error(
+      "Welcome history sync failed; live tracking is still active",
+      error,
+    );
+  }
+
+  try {
+    await checkAllWelcomeGoals(app.client);
+  } catch (error) {
+    app.logger.error("Welcome goal check failed", error);
+  }
+
+  const refreshChart = async () => {
+    try {
+      const charts = await refreshWelcomeCharts(app.client);
+      app.logger.info(
+        `Welcome charts updated at messages ${charts.map((chart) => chart.messageTs).join(", ")}`,
+      );
+    } catch (error) {
+      app.logger.error("Welcome chart update failed", error);
+    }
+  };
+
+  await refreshChart();
+  setInterval(refreshChart, CHART_REFRESH_INTERVAL_MS);
 }
 
-app.start(port).then(() => {
-  app.logger.info(`Bolt is running on port ${port}`);
+start().catch((error) => {
+  app.logger.error("Failed to start Xenia", error);
+  process.exitCode = 1;
 });

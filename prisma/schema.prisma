@@ -14,9 +14,13 @@ model User {
 }
 
 model WelcomeThread {
-  threadTs   String   @id
-  newcomerId String
-  createdAt  DateTime @default(now())
+  threadTs                String    @id
+  newcomerId              String
+  createdAt               DateTime  @default(now())
+  historyReplyCount       Int?
+  historyLatestReplyTs    String?
+  historySyncedAt         DateTime?
+  replyIdentitiesSyncedAt DateTime?
 }
 
 model WelcomeInteraction {
@@ -28,6 +32,34 @@ model WelcomeInteraction {
   isFirstReply Boolean  @default(false)
 
   @@unique([threadTs, helperId], name: "threadTs_helperId")
+  @@index([helperId, firstReplyAt])
+}
+
+model WelcomeReply {
+  ts        String   @id
+  threadTs  String
+  helperId  String
+  createdAt DateTime
+
+  @@index([threadTs, createdAt])
+  @@index([threadTs, helperId])
+}
+
+model WelcomeChartState {
+  channelId String
+  period    String
+  messageTs String
+  updatedAt DateTime @updatedAt
+
+  @@id([channelId, period])
+}
+
+model WelcomeGoal {
+  userId     String    @id
+  target     Int
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  notifiedAt DateTime?
 }
 
 model Huddle {

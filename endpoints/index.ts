@@ -9,7 +9,6 @@ const receiver = new ExpressReceiver({
   signingSecret: env.SLACK_SIGNING_SECRET,
 });
 
-receiver.router.use(express.json());
 receiver.router.get("/", rootEndpoint);
 receiver.router.get("/ping", pingEndpoint);
 

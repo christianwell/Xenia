@@ -3,7 +3,7 @@ import type {
   SlackCommandMiddlewareArgs,
 } from "@slack/bolt";
 import type { WebClient } from "@slack/web-api";
-import { getPrisma, withAdvisoryLock } from "../../../utils/index.js";
+import { getPrisma } from "../../../utils/index.js";
 
 const CONGRATS_GIF =
   "https://media.giphy.com/media/26tOZ42Mg6pbTUPHW/giphy.gif";
@@ -19,15 +19,23 @@ export function parseWelcomeGoal(text: string) {
 }
 
 export async function checkWelcomeGoal(client: WebClient, userId: string) {
-  return withAdvisoryLock(`welcome-goal:${userId}`, async (tx) => {
-    const goal = await tx.welcomeGoal.findUnique({ where: { userId } });
-    if (!goal || goal.notifiedAt) return false;
+  const prisma = getPrisma();
 
-    const helped = await tx.welcomeInteraction.count({
-      where: { helperId: userId },
-    });
-    if (helped < goal.target) return false;
+  const goal = await prisma.welcomeGoal.findUnique({ where: { userId } });
+  if (!goal || goal.notifiedAt) return false;
 
+  const helped = await prisma.welcomeInteraction.count({
+    where: { helperId: userId },
+  });
+  if (helped < goal.target) return false;
+
+  const claim = await prisma.welcomeGoal.updateMany({
+    where: { userId, target: goal.target, notifiedAt: null },
+    data: { notifiedAt: new Date() },
+  });
+  if (claim.count === 0) return false;
+
+  try {
     const dm = await client.conversations.open({ users: userId });
     if (!dm.channel?.id) throw new Error("Slack did not return a DM channel");
 
@@ -49,14 +57,15 @@ export async function checkWelcomeGoal(client: WebClient, userId: string) {
         },
       ],
     });
-
-    await tx.welcomeGoal.update({
-      where: { userId },
-      data: { notifiedAt: new Date() },
+  } catch (error) {
+    await prisma.welcomeGoal.updateMany({
+      where: { userId, target: goal.target },
+      data: { notifiedAt: null },
     });
+    throw error;
+  }
 
-    return true;
-  });
+  return true;
 }
 
 export async function checkAllWelcomeGoals(client: WebClient) {

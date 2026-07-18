@@ -117,6 +117,17 @@ async function goalCommand({
     return;
   }
 
+  const helped = await prisma.welcomeInteraction.count({
+    where: { helperId: body.user_id },
+  });
+  if (target <= helped) {
+    await ack({
+      response_type: "ephemeral",
+      text: `You've already helped *${helped} newcomers*, so a goal of *${target}* is already met. Set a higher number to make it count.`,
+    });
+    return;
+  }
+
   await ack();
 
   await prisma.$transaction(async (tx) => {
@@ -128,9 +139,6 @@ async function goalCommand({
       where: { userId: body.user_id, target: { not: target } },
       data: { target, notifiedAt: null },
     });
-  });
-  const helped = await prisma.welcomeInteraction.count({
-    where: { helperId: body.user_id },
   });
 
   await respond({

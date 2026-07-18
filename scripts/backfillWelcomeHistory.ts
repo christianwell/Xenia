@@ -4,7 +4,7 @@ import { syncWelcomeHistory } from "../features/welcome/tracking/historySync.js"
 async function main() {
   const result = await syncWelcomeHistory(client);
   console.log(
-    `Welcome history synced: ${result.scanned} messages scanned, ${result.updated} threads updated`,
+    `Welcome history backfill complete: ${result.scanned} messages scanned, ${result.updated} threads backfilled`,
   );
 }
 

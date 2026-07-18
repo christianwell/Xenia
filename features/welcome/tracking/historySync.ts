@@ -163,6 +163,11 @@ export async function syncWelcomeHistory(client: WebClient) {
     for (const message of (result.messages ?? []) as SlackMessage[]) {
       scanned += 1;
       if (await syncThread(client, message)) updated += 1;
+      if (scanned % 500 === 0) {
+        console.log(
+          `Welcome history backfill progress: ${scanned} messages scanned, ${updated} threads backfilled so far`,
+        );
+      }
     }
 
     cursor = result.response_metadata?.next_cursor || undefined;

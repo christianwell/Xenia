@@ -3,7 +3,7 @@ import type {
   SlackCommandMiddlewareArgs,
 } from "@slack/bolt";
 import type { WebClient } from "@slack/web-api";
-import { env, getPrisma, withAdvisoryLock } from "../../../utils/index.js";
+import { env, getPrisma } from "../../../utils/index.js";
 import {
   getWelcomePeriodStart,
   type WelcomeLeaderboardPeriod,
@@ -91,98 +91,93 @@ export async function postWelcomeChart(
   client: WebClient,
   period: WelcomeLeaderboardPeriod,
 ) {
-  return withAdvisoryLock(
-    `welcome-chart:${env.WELCOME_CHART_CHANNEL}:${period}`,
-    async (tx) => {
-      const chart = await getChartData(period);
-      const labels = await getHelperLabels(client, chart.helpers);
-      const periodLabel = period === "30d" ? "Past 30 Days" : "All Time";
-      const text = chart.helpers.length
-        ? `Welcome Leaderboard — ${periodLabel}: ${chart.helpers.map((helper, index) => `${index + 1}. ${labels[index]} (${helper.newcomersHelped})`).join(", ")}`
-        : `No welcome helpers have been tracked for ${periodLabel.toLowerCase()}.`;
-      const blocks = chart.helpers.length
-        ? [
-            {
-              type: "data_visualization",
-              title: `Welcome Leaderboard — ${periodLabel}`,
-              chart: {
-                type: "bar",
-                series: [
-                  {
-                    name: "Newcomers Helped",
-                    data: chart.helpers.map((helper, index) => ({
-                      label: labels[index],
-                      value: helper.newcomersHelped,
-                    })),
-                  },
-                ],
-                axis_config: {
-                  categories: labels,
-                  x_label: "Welcomers",
-                  y_label: "Newcomers Helped",
-                },
+  const prisma = getPrisma();
+  const chart = await getChartData(period);
+  const labels = await getHelperLabels(client, chart.helpers);
+  const periodLabel = period === "30d" ? "Past 30 Days" : "All Time";
+  const text = chart.helpers.length
+    ? `Welcome Leaderboard — ${periodLabel}: ${chart.helpers.map((helper, index) => `${index + 1}. ${labels[index]} (${helper.newcomersHelped})`).join(", ")}`
+    : `No welcome helpers have been tracked for ${periodLabel.toLowerCase()}.`;
+  const blocks = chart.helpers.length
+    ? [
+        {
+          type: "data_visualization",
+          title: `Welcome Leaderboard — ${periodLabel}`,
+          chart: {
+            type: "bar",
+            series: [
+              {
+                name: "Newcomers Helped",
+                data: chart.helpers.map((helper, index) => ({
+                  label: labels[index],
+                  value: helper.newcomersHelped,
+                })),
               },
-            } as never,
-          ]
-        : undefined;
-
-      const state = await tx.welcomeChartState.findUnique({
-        where: {
-          channelId_period: {
-            channelId: env.WELCOME_CHART_CHANNEL,
-            period,
+            ],
+            axis_config: {
+              categories: labels,
+              x_label: "Welcomers",
+              y_label: "Newcomers Helped",
+            },
           },
-        },
-      });
-      let messageTs = state?.messageTs;
+        } as never,
+      ]
+    : undefined;
 
-      if (messageTs) {
-        try {
-          await client.chat.update({
-            channel: env.WELCOME_CHART_CHANNEL,
-            ts: messageTs,
-            text,
-            blocks,
-          });
-        } catch (error) {
-          const slackError = (error as { data?: { error?: string } }).data
-            ?.error;
-          if (
-            slackError !== "message_not_found" &&
-            slackError !== "cant_update_message"
-          ) {
-            throw error;
-          }
-          messageTs = undefined;
-        }
-      }
-
-      if (!messageTs) {
-        const message = await client.chat.postMessage({
-          channel: env.WELCOME_CHART_CHANNEL,
-          text,
-          blocks,
-        });
-        if (!message.ts) {
-          throw new Error("Slack did not return a chart message timestamp");
-        }
-        messageTs = message.ts;
-      }
-
-      await tx.welcomeChartState.upsert({
-        where: {
-          channelId_period: {
-            channelId: env.WELCOME_CHART_CHANNEL,
-            period,
-          },
-        },
-        update: { messageTs },
-        create: { channelId: env.WELCOME_CHART_CHANNEL, period, messageTs },
-      });
-
-      return { ...chart, messageTs, period };
+  const state = await prisma.welcomeChartState.findUnique({
+    where: {
+      channelId_period: {
+        channelId: env.WELCOME_CHART_CHANNEL,
+        period,
+      },
     },
-  );
+  });
+  let messageTs = state?.messageTs;
+
+  if (messageTs) {
+    try {
+      await client.chat.update({
+        channel: env.WELCOME_CHART_CHANNEL,
+        ts: messageTs,
+        text,
+        blocks,
+      });
+    } catch (error) {
+      const slackError = (error as { data?: { error?: string } }).data?.error;
+      if (
+        slackError !== "message_not_found" &&
+        slackError !== "cant_update_message"
+      ) {
+        throw error;
+      }
+      messageTs = undefined;
+    }
+  }
+
+  if (!messageTs) {
+    const message = await client.chat.postMessage({
+      channel: env.WELCOME_CHART_CHANNEL,
+      text,
+      blocks,
+    });
+    if (!message.ts) {
+      throw new Error("Slack did not return a chart message timestamp");
+    }
+    messageTs = message.ts;
+  }
+
+  await prisma.welcomeChartState.upsert({
+    where: {
+      channelId_period: {
+        channelId: env.WELCOME_CHART_CHANNEL,
+        period,
+      },
+    },
+    update: { messageTs },
+    create: { channelId: env.WELCOME_CHART_CHANNEL, period, messageTs },
+  });
+
+  return { ...chart, messageTs, period };
 }
 
 export async function refreshWelcomeCharts(client: WebClient) {

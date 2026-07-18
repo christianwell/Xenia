@@ -74,26 +74,24 @@ async function syncThread(client: WebClient, root: SlackMessage) {
     return false;
   }
 
+  const replies = await getThreadReplies(client, root.ts);
+  const userIds = new Set([root.user]);
+  const trackedReplies: { ts: string; helperId: string; createdAt: Date }[] =
+    [];
+
+  for (const reply of replies) {
+    if (!isTrackableMessage(reply)) continue;
+    if (reply.ts === root.ts || reply.thread_ts !== root.ts) continue;
+    userIds.add(reply.user);
+    if (reply.user === root.user) continue;
+    trackedReplies.push({
+      ts: reply.ts,
+      helperId: reply.user,
+      createdAt: new Date(Number(reply.ts) * 1000),
+    });
+  }
+
   await withWelcomeThreadLock(root.ts, async (tx) => {
-    // Hold the same lock used by live events while taking the Slack snapshot so
-    // a reply cannot be inserted into the database and then removed as stale.
-    const replies = await getThreadReplies(client, root.ts);
-    const userIds = new Set([root.user]);
-    const trackedReplies: { ts: string; helperId: string; createdAt: Date }[] =
-      [];
-
-    for (const reply of replies) {
-      if (!isTrackableMessage(reply)) continue;
-      if (reply.ts === root.ts || reply.thread_ts !== root.ts) continue;
-      userIds.add(reply.user);
-      if (reply.user === root.user) continue;
-      trackedReplies.push({
-        ts: reply.ts,
-        helperId: reply.user,
-        createdAt: new Date(Number(reply.ts) * 1000),
-      });
-    }
-
     await tx.user.createMany({
       data: [...userIds].map((id) => ({ id })),
       skipDuplicates: true,

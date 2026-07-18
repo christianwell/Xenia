@@ -5,6 +5,7 @@
     "dev": "NODE_ENV=development bun --watch index.ts",
     "typecheck": "prisma generate && tsc --noEmit",
     "test": "bun test",
+    "backfill:welcome-history": "bun run scripts/backfillWelcomeHistory.ts",
     "fmt": "prisma format && prettier --write --ignore-unknown ."
   },
   "dependencies": {

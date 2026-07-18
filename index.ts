@@ -3,7 +3,6 @@ import { receiver, startExpressServer } from "./endpoints/index.js";
 import { features } from "./features/index.js";
 import { refreshWelcomeCharts } from "./features/welcome/chart/chartCommand.js";
 import { checkAllWelcomeGoals } from "./features/welcome/goals/goalCommand.js";
-import { syncWelcomeHistory } from "./features/welcome/tracking/historySync.js";
 import { env } from "./utils/index.js";
 
 const CHART_REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -57,20 +56,6 @@ async function start() {
 
   await app.start(port);
   app.logger.info(`Bolt is running on port ${port}`);
-
-  app.logger.info("Syncing welcome channel history in the background...");
-  void syncWelcomeHistory(app.client)
-    .then((history) => {
-      app.logger.info(
-        `Welcome history synced: ${history.scanned} messages scanned, ${history.updated} threads updated`,
-      );
-    })
-    .catch((error) => {
-      app.logger.error(
-        "Welcome history sync failed; live tracking is still active",
-        error,
-      );
-    });
 
   try {
     await checkAllWelcomeGoals(app.client);

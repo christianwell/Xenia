@@ -1,5 +1,5 @@
-import type { Prisma } from "../../generated/prisma/client.js";
-import { withAdvisoryLock } from "../../utils/index.js";
+import type { Prisma } from "../../../generated/prisma/client.js";
+import { withAdvisoryLock } from "../../../utils/index.js";
 
 type WelcomeReplyRow = {
   ts: string;

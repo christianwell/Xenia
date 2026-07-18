@@ -3,14 +3,14 @@ import type {
   SlackEventMiddlewareArgs,
   AllMiddlewareArgs,
 } from "@slack/bolt";
-import introListener from "./introListener.js";
-import replyListener from "./replyListener.js";
+import introListener from "./tracking/introListener.js";
+import replyListener from "./tracking/replyListener.js";
 import leaderboardCommand, {
   leaderboardPeriodAction,
-} from "./leaderboardCommand.js";
-import chartCommand from "./chartCommand.js";
-import goalCommand from "./goalCommand.js";
-import viewHelperThreads from "./threadsAction.js";
+} from "./leaderboard/leaderboardCommand.js";
+import chartCommand from "./chart/chartCommand.js";
+import goalCommand from "./goals/goalCommand.js";
+import viewHelperThreads from "./leaderboard/threadsAction.js";
 
 async function messageListener(
   args: SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs,

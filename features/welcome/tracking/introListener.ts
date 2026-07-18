@@ -1,5 +1,5 @@
 import type { SlackEventMiddlewareArgs, AllMiddlewareArgs } from "@slack/bolt";
-import { env, getPrisma, upsertUser } from "../../utils/index.js";
+import { env, getPrisma, upsertUser } from "../../../utils/index.js";
 
 async function introListener({
   payload,

@@ -3,7 +3,7 @@ import type {
   SlackCommandMiddlewareArgs,
 } from "@slack/bolt";
 import type { WebClient } from "@slack/web-api";
-import { getPrisma, withAdvisoryLock } from "../../utils/index.js";
+import { getPrisma, withAdvisoryLock } from "../../../utils/index.js";
 
 const CONGRATS_GIF =
   "https://media.giphy.com/media/26tOZ42Mg6pbTUPHW/giphy.gif";

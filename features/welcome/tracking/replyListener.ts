@@ -1,6 +1,6 @@
 import type { SlackEventMiddlewareArgs, AllMiddlewareArgs } from "@slack/bolt";
-import { env, getPrisma, upsertUser } from "../../utils/index.js";
-import { checkWelcomeGoal } from "./goalCommand.js";
+import { env, getPrisma, upsertUser } from "../../../utils/index.js";
+import { checkWelcomeGoal } from "../goals/goalCommand.js";
 import { syncWelcomeThread } from "./historySync.js";
 import {
   rebuildWelcomeInteractions,

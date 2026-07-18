@@ -1,5 +1,5 @@
 import type { WebClient } from "@slack/web-api";
-import { env, getPrisma } from "../../utils/index.js";
+import { env, getPrisma } from "../../../utils/index.js";
 import {
   rebuildWelcomeInteractions,
   withWelcomeThreadLock,

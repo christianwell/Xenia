@@ -3,11 +3,11 @@ import type {
   SlackCommandMiddlewareArgs,
 } from "@slack/bolt";
 import type { WebClient } from "@slack/web-api";
-import { env, getPrisma, withAdvisoryLock } from "../../utils/index.js";
+import { env, getPrisma, withAdvisoryLock } from "../../../utils/index.js";
 import {
   getWelcomePeriodStart,
   type WelcomeLeaderboardPeriod,
-} from "./leaderboardPeriod.js";
+} from "../welcomePeriod.js";
 
 type HelperStats = {
   helperId: string;

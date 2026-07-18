@@ -1,9 +1,9 @@
 import { App, SlackEventMiddlewareArgs, AllMiddlewareArgs } from "@slack/bolt";
 import { receiver, startExpressServer } from "./endpoints/index.js";
 import { features } from "./features/index.js";
-import { refreshWelcomeCharts } from "./features/welcome/chartCommand.js";
-import { checkAllWelcomeGoals } from "./features/welcome/goalCommand.js";
-import { syncWelcomeHistory } from "./features/welcome/historySync.js";
+import { refreshWelcomeCharts } from "./features/welcome/chart/chartCommand.js";
+import { checkAllWelcomeGoals } from "./features/welcome/goals/goalCommand.js";
+import { syncWelcomeHistory } from "./features/welcome/tracking/historySync.js";
 import { env } from "./utils/index.js";
 
 const CHART_REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000;

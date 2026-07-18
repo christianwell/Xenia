@@ -3,11 +3,11 @@ import type {
   BlockAction,
   SlackActionMiddlewareArgs,
 } from "@slack/bolt";
-import { env, getPrisma } from "../../utils/index.js";
+import { env, getPrisma } from "../../../utils/index.js";
 import {
   getWelcomePeriodStart,
   type WelcomeLeaderboardPeriod,
-} from "./leaderboardPeriod.js";
+} from "../welcomePeriod.js";
 import { buildThreadsView } from "./threadsModal.js";
 
 async function viewHelperThreads({

@@ -1,4 +1,4 @@
-import type { WelcomeLeaderboardPeriod } from "./leaderboardPeriod.js";
+import type { WelcomeLeaderboardPeriod } from "../welcomePeriod.js";
 
 function buildLeaderboardView(
   rows: { helperId: string; count: number }[],

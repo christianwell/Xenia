@@ -4,12 +4,12 @@ import type {
   SlackCommandMiddlewareArgs,
   AllMiddlewareArgs,
 } from "@slack/bolt";
-import { getPrisma } from "../../utils/index.js";
+import { getPrisma } from "../../../utils/index.js";
 import { buildLeaderboardView } from "./leaderboardModal.js";
 import {
   getWelcomePeriodStart,
   type WelcomeLeaderboardPeriod,
-} from "./leaderboardPeriod.js";
+} from "../welcomePeriod.js";
 
 async function getLeaderboard(period: WelcomeLeaderboardPeriod) {
   const start = getWelcomePeriodStart(period);

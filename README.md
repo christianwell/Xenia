@@ -13,7 +13,7 @@ Xenia tracks Hack Club's `#welcome-to-the-club` channel: who's helping newcomers
 
 - `/xenia-welcome`: opens the past-30-days helper leaderboard by default, with a button to switch to the all-time leaderboard.
 - `/xenia-welcome-chart`: refreshes the past-30-days and all-time helper charts in the configured chart channel. Both chart messages also refresh automatically every 24 hours.
-- `/welcome-setgoal <number>`: sets a personal unique-newcomers-helped goal and sends a celebration DM when it is reached.
+- `/xenia-welcome-setgoal <number>`: sets a personal unique-newcomers-helped goal and sends a celebration DM when it is reached.
 
 ![welcome](<https://cdn.hackclub.com/019f65e1-03e2-7f54-8fbe-c2685be43ef2/image%20(12).png>)
 

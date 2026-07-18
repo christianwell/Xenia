@@ -92,18 +92,33 @@ async function goalCommand({
   client,
   respond,
 }: SlackCommandMiddlewareArgs & AllMiddlewareArgs) {
+  const prisma = getPrisma();
   const target = parseWelcomeGoal(body.text);
+
   if (!target) {
+    const goal = await prisma.welcomeGoal.findUnique({
+      where: { userId: body.user_id },
+    });
+    if (!goal) {
+      await ack({
+        response_type: "ephemeral",
+        text: "Use `/xenia-welcome-setgoal <number>` with a goal between 1 and 100,000, for example `/xenia-welcome-setgoal 25`.",
+      });
+      return;
+    }
+
+    const helped = await prisma.welcomeInteraction.count({
+      where: { helperId: body.user_id },
+    });
     await ack({
       response_type: "ephemeral",
-      text: "Use `/welcome-setgoal <number>` with a goal between 1 and 100,000, for example `/welcome-setgoal 25`.",
+      text: `Your welcome goal is *${goal.target} newcomers*. You're currently at *${helped}*. Use \`/xenia-welcome-setgoal <number>\` with a number between 1 and 100,000 to change it.`,
     });
     return;
   }
 
   await ack();
 
-  const prisma = getPrisma();
   await prisma.$transaction(async (tx) => {
     await tx.welcomeGoal.createMany({
       data: { userId: body.user_id, target },

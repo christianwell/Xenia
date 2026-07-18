@@ -13,7 +13,7 @@ features:
     - command: /xenia-welcome-chart
       url: https://xenia.hackclub.com/slack/events
       description: Refresh the 30-day and all-time welcome helper charts
-    - command: /welcome-setgoal
+    - command: /xenia-welcome-setgoal
       url: https://xenia.hackclub.com/slack/events
       description: Set your personal newcomer welcome goal
     - command: /xenia-huddle

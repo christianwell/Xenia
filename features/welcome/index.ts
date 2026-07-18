@@ -22,7 +22,7 @@ async function messageListener(
 function register(app: App) {
   app.command("/xenia-welcome", leaderboardCommand);
   app.command("/xenia-welcome-chart", chartCommand);
-  app.command("/welcome-setgoal", goalCommand);
+  app.command("/xenia-welcome-setgoal", goalCommand);
   app.action("welcome_leaderboard_30d", leaderboardPeriodAction);
   app.action("welcome_leaderboard_all", leaderboardPeriodAction);
   app.action("view_helper_threads", viewHelperThreads);
